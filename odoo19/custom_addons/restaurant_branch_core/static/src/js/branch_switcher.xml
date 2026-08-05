@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="restaurant_branch_core.BranchSwitcher">
+        <div class="o_branch_switcher dropdown" t-if="state.branches.length > 1">
+            <button class="dropdown-toggle btn btn-link o_nav_entry"
+                    data-bs-toggle="dropdown">
+                <i class="fa fa-code-fork me-1"/>
+                <t t-esc="currentBranchName"/>
+            </button>
+            <ul class="dropdown-menu" role="menu">
+                <li t-foreach="state.branches" t-as="branch" t-key="branch.id">
+                    <a class="dropdown-item" href="#"
+                       t-on-click="() => this.selectBranch(branch.id)">
+                        <t t-esc="branch.name"/> (<t t-esc="branch.code"/>)
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </t>
+</templates>

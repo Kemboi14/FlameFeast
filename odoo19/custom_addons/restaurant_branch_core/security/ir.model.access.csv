@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_restaurant_branch_all_users,restaurant.branch.all.users,model_restaurant_branch,base.group_user,1,0,0,0
+access_restaurant_branch_hq_admin,restaurant.branch.hq.admin,model_restaurant_branch,group_branch_hq_admin,1,1,1,1

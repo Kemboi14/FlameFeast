@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="module_category_restaurant_branch" model="ir.module.category">
+        <field name="name">Restaurant Branches</field>
+        <field name="description">Access levels for the multi-branch restaurant setup.</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <!-- Odoo 19 removed res.groups.category_id in favour of a dedicated
+         res.groups.privilege model. Groups sharing the same privilege_id
+         still render as an exclusive radio selection on the user's Access
+         Rights tab, same UX as category_id gave pre-19 - this privilege
+         record is what makes that grouping happen now. -->
+    <record id="privilege_restaurant_branch" model="res.groups.privilege">
+        <field name="name">Branch Role</field>
+        <field name="sequence">10</field>
+        <field name="category_id" ref="module_category_restaurant_branch"/>
+    </record>
+
+    <!-- Groups are intentionally pure branch-scoping roles with no native
+         Odoo app permissions attached. Downstream modules (POS, Inventory,
+         Delivery, ...) should add their own app-specific group to the
+         relevant implied_ids below rather than editing this file. -->
+
+    <record id="group_branch_cashier" model="res.groups">
+        <field name="name">Cashier / POS User</field>
+        <field name="privilege_id" ref="privilege_restaurant_branch"/>
+        <field name="comment">Takes POS orders and payments for their assigned branch(es) only.</field>
+    </record>
+
+    <record id="group_branch_inventory" model="res.groups">
+        <field name="name">Inventory / Purchasing User</field>
+        <field name="privilege_id" ref="privilege_restaurant_branch"/>
+        <field name="comment">Manages stock, wastage, and purchasing for their assigned branch(es) only.</field>
+    </record>
+
+    <record id="group_branch_manager" model="res.groups">
+        <field name="name">Branch Manager</field>
+        <field name="privilege_id" ref="privilege_restaurant_branch"/>
+        <field name="implied_ids" eval="[(4, ref('group_branch_cashier')), (4, ref('group_branch_inventory'))]"/>
+        <field name="comment">Full control of one branch's sales, inventory, and purchasing.</field>
+    </record>
+
+    <record id="group_branch_hq_admin" model="res.groups">
+        <field name="name">Head Office Administrator</field>
+        <field name="privilege_id" ref="privilege_restaurant_branch"/>
+        <field name="implied_ids" eval="[(4, ref('group_branch_manager'))]"/>
+        <field name="comment">Unrestricted visibility and control across every branch.</field>
+    </record>
+
+    <!-- Record rules on restaurant.branch itself.
+         Combination logic note: HQ Admin implies Branch Manager which
+         implies Cashier + Inventory, so an HQ Administrator is ALSO a
+         member of the "restricted" groups below. That is fine: Odoo ORs
+         rule domains within the same operation, so the unrestricted
+         [(1,'=',1)] domain from rule_branch_hq_see_all dominates the OR
+         and HQ Administrators still see every branch. -->
+
+    <record id="rule_branch_hq_see_all" model="ir.rule">
+        <field name="name">Branch: HQ Admin sees all branches</field>
+        <field name="model_id" ref="model_restaurant_branch"/>
+        <field name="groups" eval="[(4, ref('group_branch_hq_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_branch_restricted_see_own" model="ir.rule">
+        <field name="name">Branch: restricted users see only their own branches</field>
+        <field name="model_id" ref="model_restaurant_branch"/>
+        <field name="groups" eval="[(4, ref('group_branch_cashier')), (4, ref('group_branch_inventory'))]"/>
+        <field name="domain_force">[('id', 'in', user.branch_ids.ids)]</field>
+    </record>
+
+</odoo>

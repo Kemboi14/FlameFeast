@@ -1,0 +1,9 @@
+.o_branch_switcher {
+    display: flex;
+    align-items: center;
+
+    .dropdown-toggle {
+        color: inherit;
+        text-decoration: none;
+    }
+}
