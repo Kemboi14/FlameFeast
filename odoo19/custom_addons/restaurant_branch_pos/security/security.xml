@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Wire the branch-role groups from restaurant_branch_core to native
+         POS access, per the design note left in that module's manifest:
+         downstream modules add their own app group to implied_ids here
+         rather than editing restaurant_branch_core's security.xml.
+         Inventory/Purchasing User deliberately gets nothing here - that
+         role isn't expected to run the till. -->
+
+    <record id="restaurant_branch_core.group_branch_cashier" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('point_of_sale.group_pos_user'))]"/>
+    </record>
+
+    <record id="restaurant_branch_core.group_branch_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('point_of_sale.group_pos_manager'))]"/>
+    </record>
+
+    <!-- pos.config record rules -->
+
+    <record id="rule_pos_config_hq_see_all" model="ir.rule">
+        <field name="name">POS Config: HQ Admin sees all</field>
+        <field name="model_id" ref="point_of_sale.model_pos_config"/>
+        <field name="groups" eval="[(4, ref('restaurant_branch_core.group_branch_hq_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_pos_config_restricted_own_branch" model="ir.rule">
+        <field name="name">POS Config: restricted users see only their own branch(es)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_config"/>
+        <field name="groups" eval="[(4, ref('restaurant_branch_core.group_branch_cashier')), (4, ref('restaurant_branch_core.group_branch_inventory'))]"/>
+        <field name="domain_force">[('branch_id', 'in', user.branch_ids.ids)]</field>
+    </record>
+
+    <!-- pos.session record rules -->
+
+    <record id="rule_pos_session_hq_see_all" model="ir.rule">
+        <field name="name">POS Session: HQ Admin sees all</field>
+        <field name="model_id" ref="point_of_sale.model_pos_session"/>
+        <field name="groups" eval="[(4, ref('restaurant_branch_core.group_branch_hq_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_pos_session_restricted_own_branch" model="ir.rule">
+        <field name="name">POS Session: restricted users see only their own branch(es)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_session"/>
+        <field name="groups" eval="[(4, ref('restaurant_branch_core.group_branch_cashier')), (4, ref('restaurant_branch_core.group_branch_inventory'))]"/>
+        <field name="domain_force">[('branch_id', 'in', user.branch_ids.ids)]</field>
+    </record>
+
+    <!-- pos.order record rules -->
+
+    <record id="rule_pos_order_hq_see_all" model="ir.rule">
+        <field name="name">POS Order: HQ Admin sees all</field>
+        <field name="model_id" ref="point_of_sale.model_pos_order"/>
+        <field name="groups" eval="[(4, ref('restaurant_branch_core.group_branch_hq_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_pos_order_restricted_own_branch" model="ir.rule">
+        <field name="name">POS Order: restricted users see only their own branch(es)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_order"/>
+        <field name="groups" eval="[(4, ref('restaurant_branch_core.group_branch_cashier')), (4, ref('restaurant_branch_core.group_branch_inventory'))]"/>
+        <field name="domain_force">[('branch_id', 'in', user.branch_ids.ids)]</field>
+    </record>
+
+</odoo>

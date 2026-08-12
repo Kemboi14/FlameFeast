@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- point_of_sale.view_pos_order_filter has also been a stable
+         external id across versions; anchoring on partner_id, which is
+         certain to be a searchable field on POS order search (customer
+         search is fundamental to that view).
+
+         Deliberately NOT adding a dedicated Group-By filter here: any
+         stored field - branch_id included, since it's related+store on
+         both pos.session and pos.order - is already available via
+         Odoo's generic "Group By > Add Custom Group" in every pivot,
+         graph, and list view with no XML wiring required. Adding this
+         field here only improves the plain-text/quick-filter search
+         experience, not the underlying reporting capability. -->
+    <record id="view_pos_order_search_inherit_branch" model="ir.ui.view">
+        <field name="name">pos.order.search.inherit.branch</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_filter"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="branch_id"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
