@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_restaurant_order_aging_config_form" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.config.form</field>
+            <field name="model">restaurant.order.aging.config</field>
+            <field name="arch" type="xml">
+                <form string="Order Aging Thresholds">
+                    <sheet>
+                        <group>
+                            <field name="branch_id"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Escalation Thresholds (minutes)">
+                            <field name="threshold_kitchen_minutes"/>
+                            <field name="threshold_waiter_minutes"/>
+                            <field name="threshold_manager_minutes"/>
+                        </group>
+                        <group string="Phase 2">
+                            <field name="notify_manager_externally"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_restaurant_order_aging_config_tree" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.config.tree</field>
+            <field name="model">restaurant.order.aging.config</field>
+            <field name="arch" type="xml">
+                <list string="Order Aging Thresholds">
+                    <field name="branch_id"/>
+                    <field name="threshold_kitchen_minutes"/>
+                    <field name="threshold_waiter_minutes"/>
+                    <field name="threshold_manager_minutes"/>
+                    <field name="notify_manager_externally"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="action_restaurant_order_aging_config" model="ir.actions.act_window">
+            <field name="name">Threshold Configuration</field>
+            <field name="res_model">restaurant.order.aging.config</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Set kitchen / waiter / manager escalation thresholds per branch.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

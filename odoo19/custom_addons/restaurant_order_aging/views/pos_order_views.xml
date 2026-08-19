@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Adds a "Send to Kitchen" header button and an aging-ticket
+             smart button to the backend POS Orders form.
+             NOTE: xpath targets assume the standard Odoo 19
+             point_of_sale.view_pos_pos_form structure (a <header> and a
+             button_box div inside <sheet>). If your Odoo 19 Community
+             build has a different structure, adjust the xpath
+             expressions below rather than the model/logic. -->
+        <record id="view_pos_order_form_aging_inherit" model="ir.ui.view">
+            <field name="name">pos.order.form.aging.inherit</field>
+            <field name="model">pos.order</field>
+            <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//header" position="inside">
+                    <button name="action_send_aging_ticket_to_kitchen"
+                            type="object"
+                            string="Send to Kitchen (Ticket Watch)"
+                            class="btn-secondary"
+                            invisible="aging_ticket_id != False"/>
+                </xpath>
+                <xpath expr="//div[@name='button_box']" position="inside">
+                    <button name="action_open_aging_ticket" type="object"
+                            class="oe_stat_button" icon="fa-clock-o"
+                            invisible="aging_ticket_id == False">
+                        <field name="aging_escalation_level" widget="statinfo" string="Aging Status"/>
+                    </button>
+                </xpath>
+            </field>
+        </record>
+
+        <record id="view_pos_order_tree_aging_inherit" model="ir.ui.view">
+            <field name="name">pos.order.tree.aging.inherit</field>
+            <field name="model">pos.order</field>
+            <field name="inherit_id" ref="point_of_sale.view_pos_order_tree"/>
+            <field name="arch" type="xml">
+                <xpath expr="//list" position="inside">
+                    <field name="aging_escalation_level" optional="show"
+                           widget="badge"
+                           decoration-danger="aging_escalation_level == 'manager'"
+                           decoration-warning="aging_escalation_level == 'waiter'"
+                           decoration-info="aging_escalation_level == 'kitchen'"/>
+                </xpath>
+            </field>
+        </record>
+
+    </data>
+</odoo>

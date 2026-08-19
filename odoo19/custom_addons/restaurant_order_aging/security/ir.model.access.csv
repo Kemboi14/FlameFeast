@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+access_restaurant_order_aging_kitchen,restaurant.order.aging.kitchen,model_restaurant_order_aging,group_order_aging_kitchen,1,1,1,0
+access_restaurant_order_aging_waiter,restaurant.order.aging.waiter,model_restaurant_order_aging,group_order_aging_waiter,1,1,1,0
+access_restaurant_order_aging_manager,restaurant.order.aging.manager,model_restaurant_order_aging,group_order_aging_manager,1,1,1,1
+access_restaurant_order_aging_admin,restaurant.order.aging.admin,model_restaurant_order_aging,group_order_aging_admin,1,1,1,1
+
+access_restaurant_order_aging_config_kitchen,restaurant.order.aging.config.kitchen,model_restaurant_order_aging_config,group_order_aging_kitchen,1,0,0,0
+access_restaurant_order_aging_config_waiter,restaurant.order.aging.config.waiter,model_restaurant_order_aging_config,group_order_aging_waiter,1,0,0,0
+access_restaurant_order_aging_config_manager,restaurant.order.aging.config.manager,model_restaurant_order_aging_config,group_order_aging_manager,1,1,1,0
+access_restaurant_order_aging_config_admin,restaurant.order.aging.config.admin,model_restaurant_order_aging_config,group_order_aging_admin,1,1,1,1

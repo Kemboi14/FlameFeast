@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <menuitem id="menu_root_order_aging"
+                  name="Ticket Watch"
+                  sequence="35"
+                  groups="restaurant_order_aging.group_order_aging_kitchen"/>
+
+        <menuitem id="menu_order_aging_dashboard"
+                  name="Dashboard"
+                  parent="menu_root_order_aging"
+                  action="action_restaurant_order_aging"
+                  sequence="10"/>
+
+        <menuitem id="menu_order_aging_config_root"
+                  name="Configuration"
+                  parent="menu_root_order_aging"
+                  sequence="90"
+                  groups="restaurant_order_aging.group_order_aging_manager"/>
+
+        <menuitem id="menu_order_aging_config"
+                  name="Escalation Thresholds"
+                  parent="menu_order_aging_config_root"
+                  action="action_restaurant_order_aging_config"
+                  sequence="10"
+                  groups="restaurant_order_aging.group_order_aging_manager"/>
+
+    </data>
+</odoo>

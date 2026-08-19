@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- FORM VIEW -->
+        <record id="view_restaurant_order_aging_form" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.form</field>
+            <field name="model">restaurant.order.aging</field>
+            <field name="arch" type="xml">
+                <form string="Order Aging Ticket">
+                    <header>
+                        <button name="action_send_to_kitchen" type="object"
+                                string="Send to Kitchen" class="btn-primary"
+                                invisible="state != 'new'"/>
+                        <button name="action_mark_ready" type="object"
+                                string="Mark Ready" class="btn-primary"
+                                invisible="state not in ('in_progress',)"/>
+                        <button name="action_mark_served" type="object"
+                                string="Mark Served"
+                                invisible="state != 'ready'"/>
+                        <button name="action_cancel" type="object"
+                                string="Cancel"
+                                invisible="state in ('served', 'cancelled')"/>
+                        <button name="action_reset_escalation" type="object"
+                                string="Clear Escalation (false alarm)"
+                                invisible="escalation_level == 'none'"
+                                groups="restaurant_order_aging.group_order_aging_manager"/>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="new,in_progress,ready,served"/>
+                    </header>
+                    <sheet>
+                        <widget name="web_ribbon" title="Manager Escalation"
+                                bg_color="text-bg-danger"
+                                invisible="escalation_level != 'manager'"/>
+                        <widget name="web_ribbon" title="Waiter Alert"
+                                bg_color="text-bg-warning"
+                                invisible="escalation_level != 'waiter'"/>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" readonly="1"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="branch_id"/>
+                                <field name="table_number"/>
+                                <field name="waiter_id"/>
+                                <field name="dish_summary"/>
+                                <field name="pos_order_id"/>
+                            </group>
+                            <group>
+                                <field name="placed_time"/>
+                                <field name="kitchen_received_time"/>
+                                <field name="resolved_time" readonly="1"/>
+                                <field name="elapsed_minutes" readonly="1"
+                                       invisible="state in ('served','cancelled')"/>
+                                <field name="resolution_minutes" readonly="1"
+                                       invisible="resolution_minutes == 0"/>
+                            </group>
+                        </group>
+                        <group string="Escalation">
+                            <group>
+                                <field name="escalation_level" readonly="1"/>
+                                <field name="manager_notified" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="threshold_kitchen_minutes" readonly="1"/>
+                                <field name="threshold_waiter_minutes" readonly="1"/>
+                                <field name="threshold_manager_minutes" readonly="1"/>
+                            </group>
+                        </group>
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids"/>
+                        <field name="activity_ids"/>
+                        <field name="message_ids"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <!-- TREE / LIST VIEW -->
+        <record id="view_restaurant_order_aging_tree" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.tree</field>
+            <field name="model">restaurant.order.aging</field>
+            <field name="arch" type="xml">
+                <list string="Order Aging Tickets"
+                      decoration-danger="escalation_level == 'manager'"
+                      decoration-warning="escalation_level == 'waiter'"
+                      decoration-info="escalation_level == 'kitchen'"
+                      decoration-muted="state in ('served', 'cancelled')">
+                    <field name="name"/>
+                    <field name="branch_id"/>
+                    <field name="table_number"/>
+                    <field name="waiter_id"/>
+                    <field name="dish_summary"/>
+                    <field name="kitchen_received_time"/>
+                    <field name="elapsed_minutes"/>
+                    <field name="state" widget="badge"
+                           decoration-success="state == 'served'"
+                           decoration-danger="state == 'cancelled'"
+                           decoration-info="state == 'in_progress'"/>
+                    <field name="escalation_level" widget="badge"
+                           decoration-danger="escalation_level == 'manager'"
+                           decoration-warning="escalation_level == 'waiter'"
+                           decoration-info="escalation_level == 'kitchen'"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- KANBAN VIEW -->
+        <record id="view_restaurant_order_aging_kanban" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.kanban</field>
+            <field name="model">restaurant.order.aging</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="branch_id" quick_create="false">
+                    <field name="color"/>
+                    <field name="escalation_level"/>
+                    <field name="state"/>
+                    <templates>
+                        <t t-name="card" t-attf-class="oe_kanban_card oe_kanban_color_#{record.color.raw_value}">
+                            <div class="oe_kanban_content">
+                                <div class="o_kanban_record_top">
+                                    <strong><field name="name"/></strong>
+                                    <span class="float-end">
+                                        <field name="state" widget="badge"/>
+                                    </span>
+                                </div>
+                                <div>
+                                    Table: <field name="table_number"/>
+                                </div>
+                                <div>
+                                    <field name="dish_summary"/>
+                                </div>
+                                <div>
+                                    Waiter: <field name="waiter_id"/>
+                                </div>
+                                <div>
+                                    <field name="elapsed_minutes"/> min elapsed
+                                </div>
+                                <div>
+                                    <field name="escalation_level" widget="badge"
+                                           decoration-danger="escalation_level == 'manager'"
+                                           decoration-warning="escalation_level == 'waiter'"
+                                           decoration-info="escalation_level == 'kitchen'"/>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- SEARCH VIEW -->
+        <record id="view_restaurant_order_aging_search" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.search</field>
+            <field name="model">restaurant.order.aging</field>
+            <field name="arch" type="xml">
+                <search string="Search Tickets">
+                    <field name="name"/>
+                    <field name="branch_id"/>
+                    <field name="waiter_id"/>
+                    <field name="table_number"/>
+                    <filter string="Open" name="filter_open"
+                            domain="[('state', 'not in', ('served','cancelled'))]"/>
+                    <filter string="Escalated" name="filter_escalated"
+                            domain="[('escalation_level', '!=', 'none')]"/>
+                    <filter string="Manager Escalation" name="filter_manager"
+                            domain="[('escalation_level', '=', 'manager')]"/>
+                    <separator/>
+                    <filter string="Today" name="filter_today"
+                            domain="[('kitchen_received_time', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00'))]"/>
+                    <group>
+                        <filter string="Branch" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                        <filter string="Waiter" name="group_waiter" context="{'group_by': 'waiter_id'}"/>
+                        <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                        <filter string="Escalation Level" name="group_escalation" context="{'group_by': 'escalation_level'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- PIVOT VIEW: which branch/dish/shift breaches most -->
+        <record id="view_restaurant_order_aging_pivot" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.pivot</field>
+            <field name="model">restaurant.order.aging</field>
+            <field name="arch" type="xml">
+                <pivot string="Order Aging Analysis">
+                    <field name="branch_id" type="row"/>
+                    <field name="escalation_level" type="col"/>
+                    <field name="resolution_minutes" type="measure"/>
+                </pivot>
+            </field>
+        </record>
+
+        <!-- GRAPH VIEW -->
+        <record id="view_restaurant_order_aging_graph" model="ir.ui.view">
+            <field name="name">restaurant.order.aging.graph</field>
+            <field name="model">restaurant.order.aging</field>
+            <field name="arch" type="xml">
+                <graph string="Resolution Time by Branch" type="bar">
+                    <field name="branch_id" type="row"/>
+                    <field name="resolution_minutes" type="measure"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- ACTION -->
+        <record id="action_restaurant_order_aging" model="ir.actions.act_window">
+            <field name="name">Ticket Watch</field>
+            <field name="res_model">restaurant.order.aging</field>
+            <field name="view_mode">kanban,list,form,pivot,graph</field>
+            <field name="context">{'search_default_filter_open': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No tickets yet. Tickets are created when an order is
+                    sent to the kitchen from the POS.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>
