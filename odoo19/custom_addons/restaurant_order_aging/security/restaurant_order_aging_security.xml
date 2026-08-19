@@ -7,26 +7,41 @@
             <field name="sequence">25</field>
         </record>
 
-        <!-- Groups, ordered lowest to highest privilege -->
+        <!-- Odoo 19: res.groups no longer has a direct category_id field.
+             Groups now link to a category via privilege_id -> res.groups.privilege
+             -> category_id -> ir.module.category. This privilege record is what
+             makes the Order Aging groups render as their own section on the
+             user form's Access Rights tab. -->
+        <record id="privilege_order_aging" model="res.groups.privilege">
+            <field name="name">Restaurant Order Aging</field>
+            <field name="sequence">25</field>
+            <field name="category_id" ref="module_category_order_aging"/>
+        </record>
+
+        <!-- Groups, ordered lowest to highest privilege. -->
         <record id="group_order_aging_kitchen" model="res.groups">
             <field name="name">Kitchen Staff</field>
+            <field name="privilege_id" ref="privilege_order_aging"/>
             <field name="comment">Sees tickets for their own branch; can update ticket status.</field>
         </record>
 
         <record id="group_order_aging_waiter" model="res.groups">
             <field name="name">Waiter</field>
+            <field name="privilege_id" ref="privilege_order_aging"/>
             <field name="implied_ids" eval="[(4, ref('group_order_aging_kitchen'))]"/>
             <field name="comment">Sees tickets for their own branch; receives waiter-tier alerts.</field>
         </record>
 
         <record id="group_order_aging_manager" model="res.groups">
             <field name="name">Branch Manager</field>
+            <field name="privilege_id" ref="privilege_order_aging"/>
             <field name="implied_ids" eval="[(4, ref('group_order_aging_waiter'))]"/>
             <field name="comment">Receives manager-tier escalations; can configure thresholds; sees all branches they are assigned to.</field>
         </record>
 
         <record id="group_order_aging_admin" model="res.groups">
             <field name="name">Administrator</field>
+            <field name="privilege_id" ref="privilege_order_aging"/>
             <field name="implied_ids" eval="[(4, ref('group_order_aging_manager'))]"/>
             <field name="comment">Full access across all branches - owner/HQ role.</field>
         </record>
