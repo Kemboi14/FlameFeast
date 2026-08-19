@@ -31,11 +31,34 @@
             <field name="comment">Full access across all branches - owner/HQ role.</field>
         </record>
 
-        <!-- NOTE: Admin group assignment is done via a post_init_hook in
-             __init__.py instead of here, because base.user_admin is
-             marked noupdate="1" in Odoo's base data — any XML <record>
-             here trying to write to it gets silently skipped by the
-             module loader on both install and update. -->
+        <!-- Bridge into restaurant_branch_core's role groups, same
+             convention restaurant_branch_pos uses for the native POS
+             groups: downstream modules add their own group to a core
+             group's implied_ids rather than staying a disconnected tree.
+             restaurant_branch_core has no kitchen/waiter concept of its
+             own, so those tiers stay module-specific - only the entry
+             points into the ladder are bridged. -->
+
+        <record id="restaurant_branch_core.group_branch_cashier" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_order_aging_waiter'))]"/>
+        </record>
+
+        <record id="restaurant_branch_core.group_branch_manager" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_order_aging_manager'))]"/>
+        </record>
+
+        <record id="restaurant_branch_core.group_branch_hq_admin" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_order_aging_admin'))]"/>
+        </record>
+
+        <!-- NOTE: base.user_admin is still handled via the post_init_hook
+             in __init__.py rather than XML, because it's marked
+             noupdate="1" in Odoo's base data - any <record> here trying
+             to write to it is silently skipped by the module loader on
+             both install and update. Left in place as a safety net even
+             though restaurant_branch_core's own hook (if it grants
+             base.user_admin hq_admin) may now make it redundant - not
+             confirmed from this module's code alone. -->
 
         <!-- Record rules: branch-scoped visibility.
              ASSUMPTION: res.users has a Many2many `branch_ids` field

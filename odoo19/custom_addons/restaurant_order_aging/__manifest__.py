@@ -42,7 +42,11 @@ NOTE / ASSUMPTIONS:
         "mail",
         "point_of_sale",
         "pos_restaurant",
-        # "restaurant_branch_core",  # uncomment once confirmed available in this db
+        # restaurant_branch_pos (not just restaurant_branch_core) - it's the
+        # module that actually supplies pos.order.branch_id, which
+        # _get_branch_managers()'s fallback logic depends on. Pulls in
+        # restaurant_branch_core and point_of_sale transitively.
+        "restaurant_branch_pos",
     ],
     "data": [
         "security/restaurant_order_aging_security.xml",
