@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
+import logging
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
 
 
 class PosOrder(models.Model):
@@ -17,6 +21,44 @@ class PosOrder(models.Model):
         string="Aging Status",
         readonly=True,
     )
+
+    # ------------------------------------------------------------------
+    # Auto-trigger on send-to-kitchen
+    # ------------------------------------------------------------------
+    def write(self, vals):
+        """`last_order_preparation_change` is the field the POS frontend's
+        sendOrderInPreparation() -> updateLastOrderChange() actually
+        writes when an order is sent to the kitchen printer / prep
+        display - this fires on every send, independent of payment state
+        (draft orders get sent to the kitchen before checkout in a
+        restaurant flow). That write is therefore the real "customer's
+        order reached the kitchen" signal, NOT order.state turning
+        'paid' - so we hook here instead of _process_order/write on
+        state, which would fire far too late (or never, for dine-in
+        orders that sit open for a while)."""
+        res = super().write(vals)
+        if vals.get("last_order_preparation_change"):
+            for order in self:
+                order._auto_create_or_advance_aging_ticket()
+        return res
+
+    def _auto_create_or_advance_aging_ticket(self):
+        """Best-effort: never let aging-ticket bookkeeping break the
+        actual kitchen send. Missing branch config, etc. gets logged,
+        not raised, so a misconfigured POS config doesn't block service."""
+        self.ensure_one()
+        try:
+            if not self.aging_ticket_id:
+                self.action_create_aging_ticket()
+            if self.aging_ticket_id and self.aging_ticket_id.state == "new":
+                self.aging_ticket_id.action_send_to_kitchen()
+        except UserError as exc:
+            _logger.warning(
+                "Order aging: could not auto-create/advance ticket for "
+                "POS order %s: %s",
+                self.id,
+                exc,
+            )
 
     def action_create_aging_ticket(self):
         """Manual trigger button on the POS backend order form (also
