@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="restaurant_order_aging.OrderAgingBanner">
+        <div class="order-aging-banner-stack" t-if="visibleAlerts.length">
+            <t t-foreach="visibleAlerts" t-as="alert" t-key="alert.id">
+                <div t-attf-class="order-aging-banner o_severity_{{alert.severity}} {{alert.acknowledged ? 'o_acknowledged' : ''}}">
+                    <div class="order-aging-banner-level">
+                        <t t-esc="levelLabel(alert.level)"/>
+                    </div>
+                    <div class="order-aging-banner-body">
+                        <div class="order-aging-banner-title">
+                            <t t-esc="alert.name"/>
+                        </div>
+                        <div class="order-aging-banner-message">
+                            <t t-esc="alert.message"/>
+                        </div>
+                    </div>
+                    <div class="order-aging-banner-actions">
+                        <button t-if="!alert.acknowledged"
+                                class="btn btn-sm btn-light"
+                                t-on-click="() => this.onAcknowledge(alert)">
+                            Acknowledge
+                        </button>
+                        <button class="btn btn-sm btn-link order-aging-banner-dismiss"
+                                t-on-click="() => this.onDismiss(alert)">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

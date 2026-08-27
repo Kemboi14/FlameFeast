@@ -58,6 +58,14 @@ NOTE / ASSUMPTIONS:
         "views/pos_order_views.xml",
         "views/restaurant_order_aging_menus.xml",
     ],
+    "assets": {
+        "point_of_sale._assets_pos": [
+            "restaurant_order_aging/static/src/app/services/order_aging_alerts_service.js",
+            "restaurant_order_aging/static/src/app/components/order_aging_banner/order_aging_banner.js",
+            "restaurant_order_aging/static/src/app/components/order_aging_banner/order_aging_banner.xml",
+            "restaurant_order_aging/static/src/app/components/order_aging_banner/order_aging_banner.scss",
+        ],
+    },
     "installable": True,
     "application": True,
     "auto_install": False,

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="restaurant_order_aging.TicketWatchSystray">
+        <div class="ticket_watch_systray o_menu_systray_item dropdown"
+             t-att-class="{ 'ticket_watch_systray--active': hasAlerts }">
+            <button class="btn btn-link position-relative dropdown-toggle"
+                     t-att-class="highestLevelClass"
+                     data-bs-toggle="dropdown"
+                     aria-expanded="false"
+                     title="Ticket Watch">
+                <i class="fa fa-bell" role="img" aria-label="Ticket Watch"/>
+                <t t-if="hasAlerts">
+                    <span class="badge rounded-pill ticket_watch_badge"
+                          t-att-class="highestLevelClass">
+                        <t t-esc="alertCount"/>
+                    </span>
+                </t>
+            </button>
+
+            <div class="dropdown-menu dropdown-menu-end ticket_watch_dropdown p-0">
+                <div class="ticket_watch_dropdown_header px-3 py-2 border-bottom">
+                    <strong>Ticket Watch</strong>
+                </div>
+
+                <t t-if="!hasAlerts">
+                    <div class="px-3 py-3 text-muted">
+                        No active alerts
+                    </div>
+                </t>
+
+                <t t-if="hasAlerts">
+                    <div class="ticket_watch_list">
+                        <t t-foreach="sortedAlerts" t-as="alert" t-key="alert.id">
+                            <div class="ticket_watch_item px-3 py-2 border-bottom"
+                                 t-att-class="'ticket_watch_item--' + alert.level">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="ticket_watch_item_name">
+                                            <t t-esc="alert.name"/>
+                                        </div>
+                                        <div class="ticket_watch_item_message small text-muted">
+                                            <t t-esc="alert.message"/>
+                                        </div>
+                                        <div class="ticket_watch_item_elapsed small text-muted">
+                                            <t t-esc="formatElapsed(alert.createdAt)"/>
+                                        </div>
+                                    </div>
+                                    <span class="badge ticket_watch_level_badge"
+                                          t-att-class="'ticket_watch_level_badge--' + alert.level">
+                                        <t t-esc="alert.level"/>
+                                    </span>
+                                </div>
+                                <div class="ticket_watch_item_actions mt-1">
+                                    <t t-if="!alert.acknowledged">
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                                t-on-click="() => this.onAcknowledge(alert.id)">
+                                            Acknowledge
+                                        </button>
+                                    </t>
+                                    <button class="btn btn-sm btn-outline-danger ms-1"
+                                            t-on-click="() => this.onDismiss(alert.id)">
+                                        Dismiss
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

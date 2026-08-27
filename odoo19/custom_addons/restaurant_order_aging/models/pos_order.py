@@ -25,6 +25,24 @@ class PosOrder(models.Model):
     # ------------------------------------------------------------------
     # Auto-trigger on send-to-kitchen
     # ------------------------------------------------------------------
+    @api.model_create_multi
+    def create(self, vals_list):
+        """The POS frontend doesn't always create a draft order and then
+        `write()` the kitchen-send state onto it separately - for a
+        table order taken and sent in one go, the synced order arrives
+        as a single `create()` call that already carries
+        `last_order_preparation_change` in vals. If we only hook
+        `write()` (below), that case never creates/advances an aging
+        ticket at all, even though the order genuinely went to the
+        kitchen. So we mirror the same check here, on the vals dict
+        for each record about to be created, since `self` doesn't
+        exist yet for the new orders at this point."""
+        orders = super().create(vals_list)
+        for order, vals in zip(orders, vals_list):
+            if vals.get("last_order_preparation_change"):
+                order._auto_create_or_advance_aging_ticket()
+        return orders
+
     def write(self, vals):
         """`last_order_preparation_change` is the field the POS frontend's
         sendOrderInPreparation() -> updateLastOrderChange() actually
@@ -87,7 +105,9 @@ class PosOrder(models.Model):
 
             table_number = ""
             if order.table_id:
-                table_number = order.table_id.name or ""
+                # `restaurant.table` has no `name` field in Odoo 19 - the
+                # display identifier is the integer `table_number` field.
+                table_number = str(order.table_id.table_number or "")
 
             ticket = aging_model.create(
                 {
