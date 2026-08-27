@@ -32,10 +32,16 @@ import { reactive } from "@odoo/owl";
  * (per the manifest note in __manifest__.py). If your pos.config
  * doesn't carry branch_id directly, adjust `_getBranchId()` below -
  * e.g. pull it from `pos.session.branch_id` or wherever
- * restaurant_branch_pos actually puts it. A quick way to check:
- * open the POS, then in the browser console run
- *   odoo.__WOWL_DEBUG__.root.env.services.pos.config
- * and inspect the object for the branch field name.
+ * restaurant_branch_pos actually puts it.
+ *
+ * ONE ALERT PER TICKET:
+ * A single ticket can escalate kitchen -> waiter -> manager over its
+ * lifetime, each firing its own bus notification. We do NOT want three
+ * separate stacked cards for the same ticket - we want ONE card that
+ * upgrades in place (level/message/severity change, re-flagged as
+ * unacknowledged, timestamp refreshed) each time it escalates further.
+ * `_onNotification` below looks up any existing alert by `ticketId`
+ * before deciding whether to push a new one or update in place.
  */
 
 const MANAGER_REPEAT_MS = 15000; // re-beep every 15s while unacknowledged
@@ -53,15 +59,10 @@ export const orderAgingAlertsService = {
         let managerRepeatTimer = null;
 
         function _getBranchId() {
-            // Primary guess: pos.config.branch_id (Many2one -> id, or
-            // already unwrapped to an int depending on how the POS
-            // data model loads it - handle both shapes).
             const cfg = pos && pos.config;
             if (!cfg) return null;
             const raw = cfg.branch_id;
             if (raw == null) return null;
-            // Many2one fields in the POS data model are sometimes a
-            // related record object ({id, name}) and sometimes a bare id.
             return typeof raw === "object" ? raw.id : raw;
         }
 
@@ -71,10 +72,6 @@ export const orderAgingAlertsService = {
                 if (!AudioContextCls) return null;
                 audioCtx = new AudioContextCls();
             }
-            // Browsers suspend AudioContext until a user gesture occurs.
-            // POS staff will have already tapped/clicked to open the
-            // session before any alert can fire, so resume() here is
-            // normally a no-op - but guard anyway.
             if (audioCtx.state === "suspended") {
                 audioCtx.resume().catch(() => {});
             }
@@ -83,14 +80,23 @@ export const orderAgingAlertsService = {
 
         /**
          * Short synthesized beep - avoids bundling/shipping an audio
-         * asset file just for this. Two tones for "manager" (more
-         * urgent-sounding), one tone for "kitchen"/"waiter".
+         * asset file just for this. Three distinct tone patterns, one
+         * per severity tier, so kitchen/waiter/manager are actually
+         * distinguishable by ear without looking at the screen:
+         *   kitchen -> single soft tone
+         *   waiter  -> two-tone, slightly more urgent
+         *   manager -> three-tone, most urgent
          */
         function _playBeep(level) {
             const ctx = _ensureAudioContext();
             if (!ctx) return;
 
-            const tones = level === "manager" ? [880, 1108] : [660];
+            const toneMap = {
+                kitchen: [660],
+                waiter: [660, 880],
+                manager: [880, 1108, 880],
+            };
+            const tones = toneMap[level] || [660];
             let startTime = ctx.currentTime;
             for (const freq of tones) {
                 const osc = ctx.createOscillator();
@@ -136,16 +142,33 @@ export const orderAgingAlertsService = {
                 if (type !== "restaurant_order_aging_notification") {
                     continue;
                 }
-                state.alerts.push({
-                    id: _nextAlertId++,
-                    ticketId: payload.ticket_id,
-                    name: payload.name,
-                    level: payload.level,
-                    message: payload.message,
-                    severity: payload.type, // "warning" | "danger"
-                    acknowledged: false,
-                    createdAt: Date.now(),
-                });
+
+                const existing = state.alerts.find(
+                    (a) => a.ticketId === payload.ticket_id
+                );
+
+                if (existing) {
+                    // Same ticket escalated further (or the backend
+                    // re-fired at the same level) - update in place
+                    // instead of stacking a duplicate card.
+                    existing.level = payload.level;
+                    existing.message = payload.message;
+                    existing.severity = payload.type;
+                    existing.acknowledged = false;
+                    existing.createdAt = Date.now();
+                } else {
+                    state.alerts.push({
+                        id: _nextAlertId++,
+                        ticketId: payload.ticket_id,
+                        name: payload.name,
+                        level: payload.level,
+                        message: payload.message,
+                        severity: payload.type, // "warning" | "danger"
+                        acknowledged: false,
+                        createdAt: Date.now(),
+                    });
+                }
+
                 _playBeep(payload.level);
                 _refreshManagerRepeatTimer();
             }
@@ -155,9 +178,6 @@ export const orderAgingAlertsService = {
         if (branchId) {
             bus_service.addChannel(`restaurant_order_aging_branch_${branchId}`);
         } else {
-            // Don't hard-fail the whole POS boot over this - just log so
-            // it's visible in the console instead of silently doing
-            // nothing forever.
             console.warn(
                 "[restaurant_order_aging] Could not resolve branch_id from " +
                 "pos.config - kitchen/waiter/manager escalation banners " +

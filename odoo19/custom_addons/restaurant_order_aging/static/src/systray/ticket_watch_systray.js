@@ -17,7 +17,7 @@ export class TicketWatchSystray extends Component {
     }
 
     get hasAlerts() {
-        return this.alertCount > 0;
+        return this.state.alerts.filter((a) => !a.acknowledged).length;
     }
 
     get highestLevel() {
